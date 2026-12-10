@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9fc">
+  <title>Gemini — AI Chat</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #e6e8ee; background: #0d0f12; font-synthesis: none; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    body { margin: 0; }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: flex; height: 100vh; }
+    .sidebar { width: 260px; flex: 0 0 260px; background: #f0f2f8; display: flex; flex-direction: column; padding: 20px 14px; transition: width .2s, flex-basis .2s; }
+    .brand-row { height: 42px; display: flex; align-items: center; justify-content: space-between; padding: 0 7px; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.3px; }
+    .spark { width: 25px; height: 25px; display: grid; place-items: center; color: #5473ee; font-size: 23px; }
+    .icon-button { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; color: #606574; background: transparent; }
+    .icon-button:hover { background: #e4e7ef; }
+    .new-chat { width: 100%; border: 0; border-radius: 12px; padding: 11px 13px; text-align: left; display: flex; align-items: center; gap: 11px; color: #313544; background: #e4e8f2; font-size: 14px; }
+    .new-chat:hover { background: #dce1ed; }
+    .side-label { margin: 30px 9px 10px; color: #7b8090; font-size: 12px; font-weight: 600; }
+    .history-item { border: 0; border-radius: 9px; padding: 10px 11px; text-align: left; color: #545969; background: transparent; font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .history-item.active, .history-item:hover { color: #292d3a; background: #e7eaf2; }
+    .recent-list { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #484b55 transparent; }
+    .recent-empty { padding: 7px 10px; color: #858a97; font-size: 12px; }
+    .side-bottom { margin-top: auto; padding: 10px 8px 0; color: #7a7f8c; font-size: 12px; }
+    .main { min-width: 0; min-height: 0; height: 100%; flex: 1; display: flex; flex-direction: column; background: #fff; overflow: hidden; }
+    .topbar { height: 64px; flex: 0 0 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 27px; }
+    .model-name { display: flex; align-items: center; gap: 9px; color: #343743; font-size: 15px; font-weight: 600; }
+    .model-pill { color: #797d88; font-size: 12px; font-weight: 450; padding: 5px 9px; border: 1px solid #e7e8ed; border-radius: 20px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .avatar { width: 31px; height: 31px; border-radius: 50%; display: grid; place-items: center; color: white; background: linear-gradient(145deg, #526fe9, #9866db); font-size: 13px; font-weight: 600; }
+    .conversation { width: min(820px, 100%); height: 0; flex: 1 1 auto; min-height: 0; margin: 0 auto; padding: 20px 28px 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #484b55 transparent; display: flex; flex-direction: column; }
+    .conversation::-webkit-scrollbar { width: 8px; }
+    .conversation::-webkit-scrollbar-track { background: transparent; }
+    .conversation::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 8px; background: #484b55; background-clip: content-box; }
+    .conversation::-webkit-scrollbar-thumb:hover { background: #696d79; background-clip: content-box; }
+    .welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 90px; text-align: center; }
+    .welcome-mark { font-size: 36px; margin-bottom: 20px; color: #6278e9; filter: drop-shadow(0 4px 12px #7a8ee955); }
+    .welcome h1 { margin: 0; font-size: clamp(28px, 4vw, 39px); line-height: 1.2; letter-spacing: -1.3px; font-weight: 550; background: linear-gradient(90deg, #5272df, #7959c8, #3c6da9); color: transparent; background-clip: text; }
+    .welcome p { margin: 13px 0 30px; color: #858995; font-size: 15px; }
+    .suggestions { width: min(640px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .suggestion { min-height: 75px; text-align: left; border: 1px solid #eceef3; border-radius: 14px; padding: 14px 16px; color: #4e5361; background: #fff; box-shadow: 0 2px 8px #232b3b05; font-size: 13px; line-height: 1.45; transition: border-color .15s, transform .15s, box-shadow .15s; }
+    .suggestion:hover { border-color: #c7d0f4; box-shadow: 0 5px 16px #334a880d; transform: translateY(-1px); }
+    .suggestion span { display: block; color: #9297a2; margin-bottom: 5px; font-size: 11px; }
+    .message-row { flex: 0 0 auto; display: flex; gap: 14px; margin: 17px 0; align-items: flex-start; animation: rise .18s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .message-row.user { justify-content: flex-end; }
+    .message-content { max-width: min(680px, 88%); color: #343743; font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .user .message-content { padding: 11px 16px; background: #f1f3f9; border-radius: 19px 19px 5px 19px; }
+    .assistant .message-content { padding-top: 2px; }
+    .assistant .message-content p { margin: 0 0 13px; }
+    .assistant .message-content p:last-child { margin-bottom: 0; }
+    .assistant .message-content strong { color: #262a35; font-weight: 650; }
+    .assistant .message-content em { font-style: italic; }
+    .assistant .message-content h2, .assistant .message-content h3 { margin: 20px 0 9px; line-height: 1.35; }
+    .assistant .message-content h2 { font-size: 19px; } .assistant .message-content h3 { font-size: 16px; }
+    .assistant .message-content ol, .assistant .message-content ul { padding-left: 25px; margin: 6px 0 16px; }
+    .assistant .message-content li { padding-left: 4px; margin: 6px 0; }
+    .assistant .message-content code { border-radius: 5px; padding: 2px 5px; background: #f0f1f5; font: .9em ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .assistant .message-content pre { white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 10px; padding: 13px 15px; background: #f3f4f7; }
+    .assistant .message-content pre code { padding: 0; background: transparent; }
+    .assistant-mark { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; display: grid; place-items: center; color: #6275df; background: #eff1ff; font-size: 17px; }
+    .composer-wrap { width: min(820px, 100%); flex: 0 0 auto; margin: 0 auto; padding: 12px 28px 12px; }
+    .composer { position: relative; display: flex; align-items: flex-end; gap: 10px; padding: 12px 12px 12px 19px; border: 1px solid #e2e4ea; border-radius: 24px; background: white; box-shadow: 0 5px 20px #28334a0b; transition: border-color .15s, box-shadow .15s; }
+    .composer:focus-within { border-color: #c5cbed; box-shadow: 0 5px 23px #35478912; }
+    textarea { flex: 1; min-width: 0; min-height: 28px; max-height: 150px; resize: none; border: 0; outline: 0; padding: 4px 0; color: #292d38; background: transparent; font-size: 14px; line-height: 1.45; }
+    textarea::placeholder { color: #969aa5; }
+    #send { width: 36px; height: 36px; flex: 0 0 36px; border: 0; border-radius: 50%; display: grid; place-items: center; color: white; background: #4f68d9; transition: background .15s, opacity .15s; }
+    #send:hover:not(:disabled) { background: #4058c7; }
+    #send:disabled { cursor: default; opacity: .42; }
+    .composer-note { min-height: 20px; margin-top: 8px; text-align: center; color: #a0a3ad; font-size: 11px; }
+    #status { color: #8b5b42; }
+    @media (max-width: 720px) { .sidebar { width: 64px; flex-basis: 64px; padding: 16px 9px; align-items: center; } .brand-row { margin-bottom: 22px; padding: 0; } .brand-name, .new-label, .side-label, .history-item, .side-bottom { display: none; } .new-chat { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 50%; font-size: 20px; } .new-symbol { font-size: 20px; } .topbar { padding: 0 16px; } .conversation { padding: 16px 18px 0; } .composer-wrap { padding: 10px 14px 8px; } }
+    @media (max-width: 460px) { .model-pill { display: none; } .suggestions { grid-template-columns: 1fr; gap: 8px; } .suggestion { min-height: 59px; } .welcome { padding-bottom: 30px; } .welcome p { margin-bottom: 20px; } .top-actions .icon-button { display: none; } }
+    body { color: #e6e8ee; background: #0d0f12; }
+    .sidebar { background: #17191f; }
+    .icon-button { color: #b7bac4; }
+    .icon-button:hover { background: #292c34; }
+    .new-chat { color: #e2e4ea; background: #252830; }
+    .new-chat:hover, .history-item.active, .history-item:hover { color: #f0f1f5; background: #2c2f38; }
+    .side-label, .side-bottom { color: #969aa6; }
+    .history-item { color: #c0c3cc; }
+    .recent-empty { color: #858a97; }
+    .main { background: #0d0f12; }
+    .model-name { color: #e4e6ec; }
+    .model-pill { color: #a5a9b4; border-color: #30333b; }
+    .welcome p { color: #9a9eaa; }
+    .suggestion { color: #d9dbe2; border-color: #2b2e37; background: #17191f; box-shadow: 0 2px 8px #0003; }
+    .suggestion:hover { border-color: #555d82; background: #1d2028; box-shadow: 0 5px 16px #0004; }
+    .suggestion span { color: #9297a5; }
+    .message-content { color: #e0e2e8; }
+    .user .message-content { color: #eceef4; background: #282b33; }
+    .assistant .message-content strong { color: #f3f4f7; }
+    .assistant .message-content code { background: #252831; }
+    .assistant .message-content pre { background: #191b21; }
+    .assistant .message-content pre code { background: transparent; }
+    .assistant-mark { color: #a4b0ff; background: #20243a; }
+    .composer { border-color: #30333b; background: #17191f; box-shadow: 0 5px 20px #0004; }
+    .composer:focus-within { border-color: #56618e; box-shadow: 0 5px 23px #0005; }
+    textarea { color: #eceef4; }
+    textarea::placeholder { color: #9296a2; }
+    .composer-note { color: #858a97; }
+    #status { color: #e5a27d; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Chat sidebar">
+      <div class="brand-row"><div class="brand"><span class="spark" aria-hidden="true">✦</span><span class="brand-name">Gemini Chat</span></div></div>
+      <button class="new-chat" id="reset" type="button" title="Start a new chat"><span class="new-symbol" aria-hidden="true">＋</span><span class="new-label">New chat</span></button>
+      <div class="side-label">Recent</div>
+      <div class="recent-list" id="recent-list" aria-label="Recent conversations"></div>
+      <div class="side-bottom">Powered by Gemini API</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="model-name">Gemini <span class="model-pill">AI assistant</span></div>
+        <div class="top-actions"><button class="icon-button" id="top-reset" type="button" aria-label="Start a new chat" title="New chat">＋</button><div class="avatar" aria-label="User">U</div></div>
+      </header>
+      <section class="conversation" id="messages" aria-live="polite" aria-label="Conversation">
+        <div class="welcome" id="welcome">
+          <div class="welcome-mark" aria-hidden="true">✦</div>
+          <h1>How can I help you today?</h1>
+          <p>Ask anything, explore an idea, or get something done.</p>
+          <div class="suggestions">
+            <button class="suggestion" type="button" data-prompt="Explain how large language models work in simple terms."><span>LEARN SOMETHING</span>Explain how LLMs work</button>
+            <button class="suggestion" type="button" data-prompt="Help me brainstorm a creative project idea."><span>GET INSPIRED</span>Brainstorm a creative idea</button>
+            <button class="suggestion" type="button" data-prompt="Help me make a simple plan for learning Python."><span>MAKE A PLAN</span>Learn Python step by step</button>
+            <button class="suggestion" type="button" data-prompt="What is a useful question I should ask you today?"><span>EXPLORE</span>Surprise me with something useful</button>
+          </div>
+        </div>
+      </section>
+      <div id="status" class="composer-note" role="status"></div>
+      <div class="composer-wrap">
+        <form id="chat-form" class="composer">
+          <textarea id="message" rows="1" maxlength="4000" placeholder="Message Gemini" aria-label="Your message" required></textarea>
+          <button id="send" type="submit" aria-label="Send message" title="Send message" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5m0 0 6 6m-6-6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </form>
+        <div class="composer-note">AI can make mistakes. Check important information.</div>
+      </div>
+    </main>
+  </div>
+  <script>
+    const messages = document.querySelector('#messages');
+    const recentList = document.querySelector('#recent-list');
+    const form = document.querySelector('#chat-form');
+    const input = document.querySelector('#message');
+    const status = document.querySelector('#status');
+    const send = document.querySelector('#send');
+    const chatStorageKey = 'gemini-chat-conversations';
+    const legacySessionId = sessionStorage.getItem('chatbot-session-id');
+    let chats = [];
+    try { chats = JSON.parse(localStorage.getItem(chatStorageKey) || '[]'); } catch (_) { chats = []; }
+    if (!Array.isArray(chats)) chats = [];
+    const newChat = () => ({ id: crypto.randomUUID(), sessionId: null, title: 'New chat', messages: [], updatedAt: Date.now() });
+    const lastChatId = localStorage.getItem('gemini-active-chat');
+    let activeChat = chats.find((chat) => chat.id === lastChatId) || newChat();
+    let sessionId = activeChat.sessionId || null;
+    let isSending = false;
+
+    function renderRecentChats() {
+      recentList.replaceChildren();
+      const recent = [...chats].filter((chat) => chat.messages?.length).sort((a, b) => b.updatedAt - a.updatedAt);
+      if (!recent.length) {
+        const empty = document.createElement('div'); empty.className = 'recent-empty'; empty.textContent = 'No chats yet'; recentList.append(empty); return;
+      }
+      recent.forEach((chat) => {
+        const item = document.createElement('button');
+        item.type = 'button'; item.className = `history-item${chat.id === activeChat.id ? ' active' : ''}`;
+        item.textContent = chat.title || 'Chat'; item.title = chat.title || 'Chat';
+        item.addEventListener('click', () => openChat(chat.id));
+        recentList.append(item);
+      });
+    }
+
+    function saveActiveChat() {
+      if (activeChat.messages.length) {
+        activeChat.updatedAt = Date.now();
+        const index = chats.findIndex((chat) => chat.id === activeChat.id);
+        if (index === -1) chats.unshift(activeChat); else chats[index] = activeChat;
+      }
+      localStorage.setItem(chatStorageKey, JSON.stringify(chats));
+      localStorage.setItem('gemini-active-chat', activeChat.id);
+      renderRecentChats();
+    }
+
+    function showWelcome() {
+      const welcome = document.createElement('div');
+      welcome.id = 'welcome'; welcome.className = 'welcome';
+      welcome.innerHTML = '<div class="welcome-mark" aria-hidden="true">✦</div><h1>How can I help you today?</h1><p>Ask anything, explore an idea, or get something done.</p><div class="suggestions"><button class="suggestion" type="button" data-prompt="Explain how large language models work in simple terms."><span>LEARN SOMETHING</span>Explain how LLMs work</button><button class="suggestion" type="button" data-prompt="Help me brainstorm a creative project idea."><span>GET INSPIRED</span>Brainstorm a creative idea</button><button class="suggestion" type="button" data-prompt="Help me make a simple plan for learning Python."><span>MAKE A PLAN</span>Learn Python step by step</button><button class="suggestion" type="button" data-prompt="What is a useful question I should ask you today?"><span>EXPLORE</span>Surprise me with something useful</button></div>';
+      messages.append(welcome);
+    }
+
+    function addMessage(text, role, save = true) {
+      document.querySelector('#welcome')?.remove();
+      const row = document.createElement('div');
+      row.className = `message-row ${role}`;
+      if (role === 'assistant') {
+        const mark = document.createElement('div');
+        mark.className = 'assistant-mark';
+        mark.textContent = '✦';
+        row.append(mark);
+      }
+      const content = document.createElement('div');
+      content.className = 'message-content';
+      if (role === 'assistant') renderMarkdown(content, text);
+      else content.textContent = text;
+      row.append(content);
+      messages.append(row);
+      messages.scrollTop = messages.scrollHeight;
+      if (save) {
+        activeChat.messages.push({ text, role });
+        if (role === 'user' && activeChat.title === 'New chat') activeChat.title = text.slice(0, 36) + (text.length > 36 ? '…' : '');
+        saveActiveChat();
+      }
+    }
+
+    function showChat(chat) {
+      activeChat = chat;
+      sessionId = chat.sessionId || null;
+      messages.replaceChildren();
+      if (chat.messages.length) chat.messages.forEach((item) => addMessage(item.text, item.role, false));
+      else showWelcome();
+      localStorage.setItem('gemini-active-chat', activeChat.id);
+      status.textContent = '';
+      renderRecentChats();
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function openChat(id) {
+      if (isSending) return;
+      const chat = chats.find((item) => item.id === id);
+      if (chat) showChat(chat);
+    }
+
+    async function restorePreviousTabChat() {
+      if (chats.length || !legacySessionId) return;
+      try {
+        const response = await fetch(`/history/${encodeURIComponent(legacySessionId)}`);
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!data.messages?.length) return;
+        activeChat.sessionId = legacySessionId;
+        activeChat.messages = data.messages.map((item) => ({ role: item.role, text: item.content }));
+        const firstUserMessage = activeChat.messages.find((item) => item.role === 'user')?.text || 'Previous chat';
+        activeChat.title = firstUserMessage.slice(0, 36) + (firstUserMessage.length > 36 ? '…' : '');
+        saveActiveChat();
+        showChat(activeChat);
+      } catch (_) { /* Continue with a new chat if the previous session is unavailable. */ }
+    }
+
+    function appendInline(parent, text) {
+      const tokenPattern = /(\*\*[^*]+?\*\*|__[^_]+?__|\*[^*\n]+?\*|_[^_\n]+?_|`[^`]+?`)/g;
+      let cursor = 0;
+      for (const match of text.matchAll(tokenPattern)) {
+        const index = match.index;
+        if (index > cursor) parent.append(document.createTextNode(text.slice(cursor, index)));
+        const token = match[0];
+        const isBold = token.startsWith('**') || token.startsWith('__');
+        const isCode = token.startsWith('`');
+        const element = document.createElement(isBold ? 'strong' : isCode ? 'code' : 'em');
+        element.textContent = token.slice(isBold || isCode ? 2 * Number(isBold) + Number(isCode) : 1, -(isBold || isCode ? 2 * Number(isBold) + Number(isCode) : 1));
+        parent.append(element);
+        cursor = index + token.length;
+      }
+      if (cursor < text.length) parent.append(document.createTextNode(text.slice(cursor)));
+    }
+
+    function renderMarkdown(container, markdown) {
+      const lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
+      let paragraph = [];
+      let list = null;
+      let codeLines = null;
+      const flushParagraph = () => {
+        if (!paragraph.length) return;
+        const p = document.createElement('p');
+        paragraph.forEach((line, index) => {
+          if (index) p.append(document.createElement('br'));
+          appendInline(p, line);
+        });
+        container.append(p);
+        paragraph = [];
+      };
+      const closeList = () => { list = null; };
+      for (const line of lines) {
+        if (line.trim().startsWith('```')) {
+          flushParagraph(); closeList();
+          if (codeLines) {
+            const pre = document.createElement('pre');
+            const code = document.createElement('code');
+            code.textContent = codeLines.join('\n');
+            pre.append(code); container.append(pre); codeLines = null;
+          } else codeLines = [];
+          continue;
+        }
+        if (codeLines) { codeLines.push(line); continue; }
+        const heading = line.match(/^\s*(#{1,3})\s+(.+)$/);
+        if (heading) {
+          flushParagraph(); closeList();
+          const h = document.createElement(heading[1].length === 1 ? 'h2' : 'h3');
+          appendInline(h, heading[2]); container.append(h); continue;
+        }
+        const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+        const bulleted = line.match(/^\s*[-*+]\s+(.+)$/);
+        if (numbered || bulleted) {
+          flushParagraph();
+          const tag = numbered ? 'ol' : 'ul';
+          if (!list || list.tagName.toLowerCase() !== tag) {
+            closeList(); list = document.createElement(tag); container.append(list);
+          }
+          const item = document.createElement('li');
+          appendInline(item, (numbered || bulleted)[1]); list.append(item); continue;
+        }
+        if (!line.trim()) { flushParagraph(); closeList(); continue; }
+        closeList(); paragraph.push(line);
+      }
+      flushParagraph();
+      if (codeLines) {
+        const pre = document.createElement('pre');
+        const code = document.createElement('code');
+        code.textContent = codeLines.join('\n');
+        pre.append(code); container.append(pre);
+      }
+    }
+
+    function startNewChat() {
+      if (isSending) return;
+      showChat(newChat());
+      input.focus();
+    }
+
+    async function sendMessage(rawMessage) {
+      const message = rawMessage.trim();
+      if (!message || isSending) return;
+      isSending = true;
+      addMessage(message, 'user');
+      input.value = '';
+      input.style.height = 'auto';
+      send.disabled = true;
+      status.textContent = 'Gemini is thinking…';
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, session_id: sessionId })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'The request failed.');
+        sessionId = data.session_id;
+        activeChat.sessionId = sessionId;
+        saveActiveChat();
+        addMessage(data.response, 'assistant');
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        isSending = false;
+        send.disabled = !input.value.trim();
+        input.focus();
+      }
+    }
+
+    form.addEventListener('submit', (event) => { event.preventDefault(); sendMessage(input.value); });
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = `${Math.min(input.scrollHeight, 150)}px`;
+      send.disabled = !input.value.trim() || isSending;
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); form.requestSubmit(); }
+    });
+    document.querySelector('#reset').addEventListener('click', startNewChat);
+    document.querySelector('#top-reset').addEventListener('click', startNewChat);
+    messages.addEventListener('click', (event) => {
+      const button = event.target.closest('.suggestion');
+      if (button) sendMessage(button.dataset.prompt);
+    });
+    renderRecentChats();
+    showChat(activeChat);
+    restorePreviousTabChat();
+  </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+{
+  "info": {
+    "_postman_id": "c35c7eaa-28c6-44cb-bf13-a81342ab065d",
+    "name": "LLM Chatbot API",
+    "description": "API checks for status, chat context, history, validation, and reset. Run requests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "sessionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "API status",
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('API is running', function () {", "    pm.response.to.have.status(200);", "    pm.expect(pm.response.json().status).to.eql('ok');", "});"] } }]
+    },
+    {
+      "name": "Health check",
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/health" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Health endpoint is healthy', function () {", "    pm.response.to.have.status(200);", "    pm.expect(pm.response.json().status).to.eql('ok');", "});"] } }]
+    },
+    {
+      "name": "Start chat and save session ID",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"message\": \"My name is Sam. Please remember it.\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/chat"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Chat responds and creates a session', function () {", "    pm.response.to.have.status(200);", "    const data = pm.response.json();", "    pm.expect(data.response).to.be.a('string').and.not.empty;", "    pm.expect(data.session_id).to.be.a('string').and.not.empty;", "    pm.collectionVariables.set('sessionId', data.session_id);", "});"] } }]
+    },
+    {
+      "name": "Continue conversation with context",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"message\": \"What is my name?\",\n  \"session_id\": \"{{sessionId}}\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/chat"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Follow-up uses the same session', function () {", "    pm.response.to.have.status(200);", "    pm.expect(pm.response.json().session_id).to.eql(pm.collectionVariables.get('sessionId'));", "});"] } }]
+    },
+    {
+      "name": "Read conversation history",
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/history/{{sessionId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('History contains both messages and replies', function () {", "    pm.response.to.have.status(200);", "    pm.expect(pm.response.json().messages.length).to.be.at.least(4);", "});"] } }]
+    },
+    {
+      "name": "Reject invalid chat input",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/chat"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Invalid input receives 422', function () {", "    pm.response.to.have.status(422);", "});"] } }]
+    },
+    {
+      "name": "Reset conversation",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"session_id\": \"{{sessionId}}\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/reset"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Conversation reset succeeds', function () {", "    pm.response.to.have.status(200);", "    pm.expect(pm.response.json().status).to.eql('reset');", "});"] } }]
+    }
+  ]
+}
