@@ -33,7 +33,7 @@
     .model-pill { color: #797d88; font-size: 12px; font-weight: 450; padding: 5px 9px; border: 1px solid #e7e8ed; border-radius: 20px; }
     .top-actions { display: flex; align-items: center; gap: 8px; }
     .avatar { width: 31px; height: 31px; border-radius: 50%; display: grid; place-items: center; color: white; background: linear-gradient(145deg, #526fe9, #9866db); font-size: 13px; font-weight: 600; }
-    .conversation { width: min(820px, 100%); height: 0; flex: 1 1 auto; min-height: 0; margin: 0 auto; padding: 20px 28px 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #484b55 transparent; display: flex; flex-direction: column; }
+    .conversation { width: 100%; height: 0; flex: 1 1 auto; min-height: 0; margin: 0; padding: 20px 28px 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #484b55 transparent; display: flex; flex-direction: column; }
     .conversation::-webkit-scrollbar { width: 8px; }
     .conversation::-webkit-scrollbar-track { background: transparent; }
     .conversation::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 8px; background: #484b55; background-clip: content-box; }
@@ -46,7 +46,7 @@
     .suggestion { min-height: 75px; text-align: left; border: 1px solid #eceef3; border-radius: 14px; padding: 14px 16px; color: #4e5361; background: #fff; box-shadow: 0 2px 8px #232b3b05; font-size: 13px; line-height: 1.45; transition: border-color .15s, transform .15s, box-shadow .15s; }
     .suggestion:hover { border-color: #c7d0f4; box-shadow: 0 5px 16px #334a880d; transform: translateY(-1px); }
     .suggestion span { display: block; color: #9297a2; margin-bottom: 5px; font-size: 11px; }
-    .message-row { flex: 0 0 auto; display: flex; gap: 14px; margin: 17px 0; align-items: flex-start; animation: rise .18s ease-out; }
+    .message-row { width: min(764px, 100%); flex: 0 0 auto; display: flex; gap: 14px; margin: 17px auto; align-items: flex-start; animation: rise .18s ease-out; }
     @keyframes rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
     .message-row.user { justify-content: flex-end; }
     .message-content { max-width: min(680px, 88%); color: #343743; font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
